@@ -98,3 +98,24 @@ object Rotation {
         return (r / 90) * 90
     }
 }
+
+/** Volně nastavitelný interval prezentace: číslo + jednotka. */
+enum class IntervalUnit(val seconds: Int) { SECONDS(1), MINUTES(60), HOURS(3600), DAYS(86_400) }
+
+object SlideInterval {
+    const val MIN_SECONDS = 5
+    const val MAX_SECONDS = 7 * 86_400
+
+    /** Převede hodnotu a jednotku na sekundy; null, když je mimo povolený rozsah. */
+    fun toSeconds(value: Long, unit: IntervalUnit): Int? {
+        if (value <= 0) return null
+        val total = value * unit.seconds
+        return if (total in MIN_SECONDS..MAX_SECONDS) total.toInt() else null
+    }
+
+    /** Největší jednotka, kterou jde interval vyjádřit celým číslem (pro zobrazení a úpravy). */
+    fun split(seconds: Int): Pair<Int, IntervalUnit> {
+        val unit = IntervalUnit.entries.reversed().first { seconds % it.seconds == 0 }
+        return Pair(seconds / unit.seconds, unit)
+    }
+}

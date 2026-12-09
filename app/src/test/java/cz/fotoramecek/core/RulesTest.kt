@@ -120,6 +120,28 @@ class ImageSizingTest {
     }
 }
 
+class SlideIntervalTest {
+    @Test
+    fun freeIntervalWithinRange() {
+        assertEquals(5, SlideInterval.toSeconds(5, IntervalUnit.SECONDS))
+        assertEquals(90 * 60, SlideInterval.toSeconds(90, IntervalUnit.MINUTES))
+        assertEquals(3 * 3600, SlideInterval.toSeconds(3, IntervalUnit.HOURS))
+        assertEquals(7 * 86_400, SlideInterval.toSeconds(7, IntervalUnit.DAYS))
+        assertNull(SlideInterval.toSeconds(4, IntervalUnit.SECONDS))
+        assertNull(SlideInterval.toSeconds(8, IntervalUnit.DAYS))
+        assertNull(SlideInterval.toSeconds(0, IntervalUnit.MINUTES))
+        assertNull(SlideInterval.toSeconds(Long.MAX_VALUE / 2, IntervalUnit.DAYS))
+    }
+
+    @Test
+    fun splitPicksLargestWholeUnit() {
+        assertEquals(Pair(90, IntervalUnit.MINUTES), SlideInterval.split(5400))
+        assertEquals(Pair(2, IntervalUnit.HOURS), SlideInterval.split(7200))
+        assertEquals(Pair(1, IntervalUnit.DAYS), SlideInterval.split(86_400))
+        assertEquals(Pair(45, IntervalUnit.SECONDS), SlideInterval.split(45))
+    }
+}
+
 class RotationTest {
     @Test
     fun rotationWrapsAndSnapsToQuarterTurns() {

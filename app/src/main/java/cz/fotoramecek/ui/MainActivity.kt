@@ -26,6 +26,7 @@ import androidx.lifecycle.lifecycleScope
 import cz.fotoramecek.BuildConfig
 import kotlinx.coroutines.launch
 import cz.fotoramecek.data.FrameSettings
+import cz.fotoramecek.data.NightClock
 import cz.fotoramecek.data.NightMode
 import cz.fotoramecek.data.OrientationPref
 import cz.fotoramecek.frameApp
@@ -164,7 +165,7 @@ private fun ComponentActivity.WindowEffects(immersive: Boolean, night: Boolean, 
         }
         onDispose { }
     }
-    DisposableEffect(immersive, night, settings.nightMode, settings.brightness) {
+    DisposableEffect(immersive, night, settings.nightMode, settings.nightClock, settings.brightness) {
         applyWindowState(activity.window, immersive, night, settings)
         onDispose { }
     }
@@ -188,7 +189,8 @@ fun applyWindowState(window: Window, slideshowVisible: Boolean, night: Boolean, 
     }
     val attrs = window.attributes
     attrs.screenBrightness = when {
-        night && settings.nightMode != NightMode.OFF && slideshowVisible -> 0.01f
+        // Noc s hodinami v normálním jasu: obrazovka je černá, svítí jen hodiny, jas se nesnižuje.
+        night && settings.nightMode != NightMode.OFF && slideshowVisible && settings.nightClock != NightClock.BRIGHT -> 0.01f
         slideshowVisible && settings.brightness >= 0 -> settings.brightness
         else -> WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
     }

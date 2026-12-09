@@ -61,6 +61,8 @@ fun ClockOverlay(
     dimmed: Boolean,
     modifier: Modifier = Modifier,
     photoRotation: Int = 0,
+    /** Na černé noční obrazovce vždy bílé písmo. */
+    forceWhite: Boolean = false,
 ) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
@@ -104,6 +106,7 @@ fun ClockOverlay(
 
     val textColor = when {
         dimmed -> Color.White.copy(alpha = 0.35f)
+        forceWhite -> Color.White
         settings.clockColor == ClockColor.WHITE -> Color.White
         settings.clockColor == ClockColor.BLACK -> Color(0xFF111111)
         else -> autoColor(photoUri, photoRotation, settings.clockPosition)

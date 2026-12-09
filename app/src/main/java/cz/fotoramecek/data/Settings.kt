@@ -26,6 +26,9 @@ enum class ClockPosition { TOP_START, TOP_END, BOTTOM_START, BOTTOM_END, BOTTOM_
 enum class ClockSize { SMALL, MEDIUM, LARGE }
 enum class ClockColor { AUTO, WHITE, BLACK }
 enum class NightMode { OFF, DIM, SCREEN_OFF }
+
+/** Hodiny v nočním režimu: nezobrazovat, tlumené, nebo normální jas (zbytek obrazovky černý). */
+enum class NightClock { NONE, DIMMED, BRIGHT }
 enum class OrientationPref { AUTO, LANDSCAPE, PORTRAIT }
 
 /** Složka vybraná přes SAF. */
@@ -61,7 +64,7 @@ data class FrameSettings(
     val nightMode: NightMode = NightMode.DIM,
     val nightStartMinutes: Int = 22 * 60,
     val nightEndMinutes: Int = 7 * 60,
-    val nightClock: Boolean = true,
+    val nightClock: NightClock = NightClock.DIMMED,
     val orientation: OrientationPref = OrientationPref.AUTO,
     // Spouštění a zdroje
     val autostartOnBoot: Boolean = true,
@@ -70,11 +73,12 @@ data class FrameSettings(
     val onboardingDone: Boolean = false,
 ) {
     companion object {
-        val INTERVAL_OPTIONS_SEC = listOf(5, 10, 30, 60, 300, 900, 3600)
+        /** Rychlé předvolby; libovolná hodnota jde zadat ručně. */
+        val INTERVAL_PRESETS_SEC = listOf(10, 30, 60, 300, 900, 3600, 6 * 3600, 86_400)
         val TRANSITION_OPTIONS_MS = listOf(500, 1000, 1500, 2000, 3000)
         val SCAN_OPTIONS_MIN = listOf(15, 30, 60, 180)
-        const val MIN_INTERVAL_SEC = 5
-        const val MAX_INTERVAL_SEC = 24 * 3600
+        const val MIN_INTERVAL_SEC = cz.fotoramecek.core.SlideInterval.MIN_SECONDS
+        const val MAX_INTERVAL_SEC = cz.fotoramecek.core.SlideInterval.MAX_SECONDS
     }
 }
 
@@ -107,7 +111,9 @@ class SettingsRepository(context: Context) {
         val nightMode = stringPreferencesKey("night_mode")
         val nightStart = intPreferencesKey("night_start")
         val nightEnd = intPreferencesKey("night_end")
-        val nightClock = booleanPreferencesKey("night_clock")
+        /** Původní ano/ne z verze 1.0 – čte se jen kvůli převodu. */
+        val nightClockLegacy = booleanPreferencesKey("night_clock")
+        val nightClock = stringPreferencesKey("night_clock_mode")
         val orientation = stringPreferencesKey("orientation")
         val autostart = booleanPreferencesKey("autostart_boot")
         val scanInterval = intPreferencesKey("scan_interval_min")
@@ -168,7 +174,8 @@ class SettingsRepository(context: Context) {
             nightMode = enumOr(this[Keys.nightMode], d.nightMode),
             nightStartMinutes = (this[Keys.nightStart] ?: d.nightStartMinutes).coerceIn(0, 1439),
             nightEndMinutes = (this[Keys.nightEnd] ?: d.nightEndMinutes).coerceIn(0, 1439),
-            nightClock = this[Keys.nightClock] ?: d.nightClock,
+            nightClock = this[Keys.nightClock]?.let { enumOr(it, d.nightClock) }
+                ?: when (this[Keys.nightClockLegacy]) { false -> NightClock.NONE; else -> d.nightClock },
             orientation = enumOr(this[Keys.orientation], d.orientation),
             autostartOnBoot = this[Keys.autostart] ?: d.autostartOnBoot,
             scanIntervalMin = (this[Keys.scanInterval] ?: d.scanIntervalMin).coerceAtLeast(15),
@@ -198,7 +205,8 @@ class SettingsRepository(context: Context) {
         this[Keys.nightMode] = s.nightMode.name
         this[Keys.nightStart] = s.nightStartMinutes
         this[Keys.nightEnd] = s.nightEndMinutes
-        this[Keys.nightClock] = s.nightClock
+        this[Keys.nightClock] = s.nightClock.name
+        remove(Keys.nightClockLegacy)
         this[Keys.orientation] = s.orientation.name
         this[Keys.autostart] = s.autostartOnBoot
         this[Keys.scanInterval] = s.scanIntervalMin

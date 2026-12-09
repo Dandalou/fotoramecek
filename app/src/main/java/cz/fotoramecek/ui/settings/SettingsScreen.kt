@@ -12,6 +12,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,7 +27,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -58,6 +66,8 @@ import cz.fotoramecek.FrameApp
 import cz.fotoramecek.R
 import cz.fotoramecek.core.DateStyle
 import cz.fotoramecek.core.FitMode
+import cz.fotoramecek.core.IntervalUnit
+import cz.fotoramecek.core.SlideInterval
 import cz.fotoramecek.core.PinHasher
 import cz.fotoramecek.core.SortOrder
 import cz.fotoramecek.core.TimeFormat
@@ -66,6 +76,7 @@ import cz.fotoramecek.data.ClockColor
 import cz.fotoramecek.data.ClockPosition
 import cz.fotoramecek.data.ClockSize
 import cz.fotoramecek.data.FrameSettings
+import cz.fotoramecek.data.NightClock
 import cz.fotoramecek.data.NightMode
 import cz.fotoramecek.data.OrientationPref
 import cz.fotoramecek.data.Transition
@@ -89,6 +100,7 @@ private sealed interface Dialog {
         val apply: (FrameSettings, T) -> FrameSettings,
     ) : Dialog
     data object SetPin : Dialog
+    data object Interval : Dialog
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -216,9 +228,7 @@ fun SettingsScreen(
             // --- Prezentace ---
             item { Header(R.string.group_slideshow) }
             item {
-                ActionRow(R.string.interval, intervalLabel(s.intervalSec)) {
-                    choice(R.string.interval, FrameSettings.INTERVAL_OPTIONS_SEC, s.intervalSec, { intervalLabel(it) }) { st, v -> st.copy(intervalSec = v) }
-                }
+                ActionRow(R.string.interval, intervalLabel(s.intervalSec)) { dialog = Dialog.Interval }
             }
             item {
                 ActionRow(R.string.order, sortLabel(s.sortOrder)) {
@@ -313,7 +323,11 @@ fun SettingsScreen(
                             s.nightEndMinutes / 60, s.nightEndMinutes % 60, android.text.format.DateFormat.is24HourFormat(context)).show()
                     }
                 }
-                item { SwitchRow(R.string.night_clock, null, s.nightClock) { v -> update { it.copy(nightClock = v) } } }
+                item {
+                    ActionRow(R.string.night_clock, nightClockLabel(s.nightClock)) {
+                        choice(R.string.night_clock, NightClock.entries, s.nightClock, { nightClockLabel(it) }) { st, v -> st.copy(nightClock = v) }
+                    }
+                }
                 if (s.nightMode == NightMode.SCREEN_OFF && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !canOverlay && !homeEnabled) {
                     item { Note(R.string.night_off_needs_permission) }
                 }
@@ -407,6 +421,11 @@ fun SettingsScreen(
 
     when (val d = dialog) {
         is Dialog.Choice<*> -> ChoiceDialogHost(d, onApply = { transform -> update(transform); dialog = null }, onDismiss = { dialog = null })
+        Dialog.Interval -> IntervalDialog(
+            currentSeconds = s.intervalSec,
+            onSave = { sec -> update { it.copy(intervalSec = sec) }; dialog = null },
+            onDismiss = { dialog = null },
+        )
         Dialog.SetPin -> SetPinDialog(
             onSet = { pin ->
                 dialog = null
@@ -491,11 +510,81 @@ private fun Note(text: Int) {
 // --- Popisky hodnot ---
 
 @Composable
-fun intervalLabel(sec: Int): String = when {
-    sec < 60 -> stringResource(R.string.unit_seconds, sec)
-    sec < 3600 -> stringResource(R.string.unit_minutes, sec / 60)
-    else -> stringResource(R.string.unit_hours, sec / 3600)
+fun intervalLabel(sec: Int): String {
+    val (value, unit) = SlideInterval.split(sec)
+    return when (unit) {
+        IntervalUnit.SECONDS -> stringResource(R.string.unit_seconds, value)
+        IntervalUnit.MINUTES -> stringResource(R.string.unit_minutes, value)
+        IntervalUnit.HOURS -> stringResource(R.string.unit_hours, value)
+        IntervalUnit.DAYS -> stringResource(R.string.unit_days, value)
+    }
 }
+
+@Composable
+private fun unitName(unit: IntervalUnit) = stringResource(
+    when (unit) {
+        IntervalUnit.SECONDS -> R.string.unit_name_seconds
+        IntervalUnit.MINUTES -> R.string.unit_name_minutes
+        IntervalUnit.HOURS -> R.string.unit_name_hours
+        IntervalUnit.DAYS -> R.string.unit_name_days
+    },
+)
+
+/** Volně nastavitelný interval: rychlé předvolby nebo libovolné číslo a jednotka (5 s až 7 dní). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun IntervalDialog(currentSeconds: Int, onSave: (Int) -> Unit, onDismiss: () -> Unit) {
+    val (initValue, initUnit) = remember(currentSeconds) { SlideInterval.split(currentSeconds) }
+    var text by remember { mutableStateOf(initValue.toString()) }
+    var unit by remember { mutableStateOf(initUnit) }
+    val seconds = text.toLongOrNull()?.let { SlideInterval.toSeconds(it, unit) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.interval)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FrameSettings.INTERVAL_PRESETS_SEC.forEach { preset ->
+                        val (v, u) = SlideInterval.split(preset)
+                        FilterChip(
+                            selected = seconds == preset,
+                            onClick = { text = v.toString(); unit = u },
+                            label = { Text(intervalLabel(preset)) },
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { v -> text = v.filter { it.isDigit() }.take(6) },
+                    singleLine = true,
+                    isError = seconds == null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    label = { Text(stringResource(R.string.interval_value)) },
+                    supportingText = { Text(stringResource(R.string.interval_range)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IntervalUnit.entries.forEach { u ->
+                        FilterChip(selected = unit == u, onClick = { unit = u }, label = { Text(unitName(u)) })
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = seconds != null, onClick = { seconds?.let(onSave) }) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+@Composable
+private fun nightClockLabel(v: NightClock) = stringResource(
+    when (v) {
+        NightClock.NONE -> R.string.night_clock_none
+        NightClock.DIMMED -> R.string.night_clock_dimmed
+        NightClock.BRIGHT -> R.string.night_clock_bright
+    },
+)
 
 @Composable
 private fun minutesLabel(min: Int): String =

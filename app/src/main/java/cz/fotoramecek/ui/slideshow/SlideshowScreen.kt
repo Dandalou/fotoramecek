@@ -68,6 +68,7 @@ import cz.fotoramecek.ui.common.RotateTransformation
 import cz.fotoramecek.R
 import cz.fotoramecek.core.SmartFit
 import cz.fotoramecek.data.Caption
+import cz.fotoramecek.data.NightClock
 import cz.fotoramecek.data.NightMode
 import cz.fotoramecek.data.Photo
 import cz.fotoramecek.data.Transition
@@ -170,12 +171,15 @@ fun SlideshowScreen(
             state.current != null -> PhotoStage(state)
         }
 
-        if (state.settings.showTime && (!nightDim || state.settings.nightClock)) {
+        val nightClock = state.settings.nightClock
+        val showClock = if (nightDim) nightClock != NightClock.NONE else state.settings.showTime
+        if (showClock) {
             ClockOverlay(
                 settings = state.settings,
                 photoUri = if (nightDim) null else state.current?.uri,
                 photoRotation = state.current?.rotation ?: 0,
-                dimmed = nightDim,
+                dimmed = nightDim && nightClock == NightClock.DIMMED,
+                forceWhite = nightDim,
                 modifier = Modifier.fillMaxSize(),
             )
         }
