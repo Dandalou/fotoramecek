@@ -85,7 +85,7 @@ jobs:
       - name: Nástroje pro testovací fotky
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq imagemagick libheif-examples libimage-exiftool-perl
+          sudo apt-get install -y -qq imagemagick libheif-examples libheif-plugin-x265 libimage-exiftool-perl
 
       - name: Vygenerovat testovací fotky
         run: bash scripts/make-test-assets.sh
