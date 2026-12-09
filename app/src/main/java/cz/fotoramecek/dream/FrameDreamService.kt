@@ -74,6 +74,7 @@ class FrameDreamService : DreamService(), LifecycleOwner, ViewModelStoreOwner, S
                         onPrevious = viewModel::previous,
                         onTogglePause = viewModel::togglePause,
                         onRefresh = viewModel::refresh,
+                        onRotate = viewModel::rotateCurrent,
                         onOpenSettings = { openSettings() },
                     )
                 }

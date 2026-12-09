@@ -120,6 +120,17 @@ class ImageSizingTest {
     }
 }
 
+class RotationTest {
+    @Test
+    fun rotationWrapsAndSnapsToQuarterTurns() {
+        assertEquals(90, Rotation.add(0, 90))
+        assertEquals(0, Rotation.add(270, 90))
+        assertEquals(270, Rotation.add(0, -90))
+        assertEquals(180, Rotation.add(450, 90))
+        assertEquals(90, Rotation.add(100, 0))
+    }
+}
+
 class SupportedFormatsTest {
     @Test
     fun heicNeedsAndroid9AvifNeeds12() {

@@ -13,6 +13,7 @@
     <string name="action_play">Přehrát</string>
     <string name="action_ok">OK</string>
     <string name="action_refresh">Obnovit</string>
+    <string name="action_rotate">Otočit o 90°</string>
     <string name="action_remove">Odebrat</string>
     <string name="action_save">Uložit</string>
     <string name="action_settings">Nastavení</string>

@@ -14,6 +14,7 @@
     <string name="action_play">Play</string>
     <string name="action_ok">OK</string>
     <string name="action_refresh">Refresh</string>
+    <string name="action_rotate">Rotate 90°</string>
     <string name="action_remove">Remove</string>
     <string name="action_save">Save</string>
     <string name="action_settings">Settings</string>

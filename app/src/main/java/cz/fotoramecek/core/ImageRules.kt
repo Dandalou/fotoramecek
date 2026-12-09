@@ -89,3 +89,12 @@ object SupportedFormats {
         }
     }
 }
+
+/** Ruční otočení fotky uživatelem (nemění originál, ukládá se do indexu). */
+object Rotation {
+    /** Přičte otočení a vrátí hodnotu 0, 90, 180 nebo 270. */
+    fun add(current: Int, delta: Int): Int {
+        val r = ((current + delta) % 360 + 360) % 360
+        return (r / 90) * 90
+    }
+}

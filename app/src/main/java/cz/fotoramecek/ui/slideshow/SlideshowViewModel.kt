@@ -125,6 +125,13 @@ class SlideshowViewModel(application: Application) : AndroidViewModel(applicatio
         if (!paused) restartTicker()
     }
 
+    /** Otočí aktuální fotku o 90° po směru hodinových ručiček a prodlouží čas jejího zobrazení. */
+    fun rotateCurrent() {
+        val id = _state.value.current?.id ?: return
+        viewModelScope.launch { app.photos.rotate(setOf(id), 90) }
+        restartTicker()
+    }
+
     fun refresh() {
         viewModelScope.launch { app.photos.scan() }
     }

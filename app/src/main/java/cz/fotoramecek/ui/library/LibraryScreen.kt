@@ -46,7 +46,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
+import cz.fotoramecek.ui.slideshow.RotateIcon
+import cz.fotoramecek.ui.slideshow.photoRequest
 import cz.fotoramecek.FrameApp
 import cz.fotoramecek.R
 import cz.fotoramecek.ui.common.rememberSourcePickers
@@ -86,6 +87,10 @@ fun LibraryScreen(app: FrameApp, onBack: () -> Unit) {
                             scope.launch { app.photos.setHidden(ids, !allHidden) }
                             selected = emptySet()
                         }) { Text(stringResource(if (allHidden) R.string.action_unhide else R.string.action_hide)) }
+                        IconButton(onClick = {
+                            val ids = selected
+                            scope.launch { app.photos.rotate(ids, 90) }
+                        }) { Icon(RotateIcon, stringResource(R.string.action_rotate)) }
                         IconButton(onClick = { confirmDelete = true }) {
                             Icon(Icons.Filled.Delete, stringResource(R.string.action_delete))
                         }
@@ -135,7 +140,7 @@ fun LibraryScreen(app: FrameApp, onBack: () -> Unit) {
                                 },
                         ) {
                             AsyncImage(
-                                model = ImageRequest.Builder(context).data(photo.uri).size(320, 320).build(),
+                                model = photoRequest(context, photo) { size(320, 320) },
                                 contentDescription = photo.name,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize().alpha(if (photo.hidden) 0.35f else 1f),

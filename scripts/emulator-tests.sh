@@ -31,6 +31,16 @@ adb shell am start -W -n $ACT --ez debug_skip_onboarding true
 shot 02-prezentace 12
 adb shell input tap 300 300
 shot 03-ovladani 2
+# Tlačítko „Otočit“ je čtvrté na liště uprostřed dole; souřadnice z UI dumpu.
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
+BOUNDS=$(grep -oE 'content-desc="(Rotate 90°|Otočit o 90°)"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' "$OUT/ui.xml" | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | head -1)
+if [ -n "$BOUNDS" ]; then
+  set -- $(echo "$BOUNDS" | grep -oE '[0-9]+')
+  adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+  shot 03b-otoceno 3
+else
+  echo "Tlačítko Otočit v UI dumpu nenalezeno"
+fi
 adb shell am start -W -n $ACT --ez open_settings true
 shot 04-nastaveni 5
 adb shell input swipe 500 1500 500 300 300

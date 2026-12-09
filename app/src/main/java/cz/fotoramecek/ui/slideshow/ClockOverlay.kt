@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -54,7 +55,13 @@ import java.time.ZoneId
 
 /** Hodiny a datum nad fotkou; obnovují se přesně na začátku minuty (sekundy). */
 @Composable
-fun ClockOverlay(settings: FrameSettings, photoUri: String?, dimmed: Boolean, modifier: Modifier = Modifier) {
+fun ClockOverlay(
+    settings: FrameSettings,
+    photoUri: String?,
+    dimmed: Boolean,
+    modifier: Modifier = Modifier,
+    photoRotation: Int = 0,
+) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -99,7 +106,7 @@ fun ClockOverlay(settings: FrameSettings, photoUri: String?, dimmed: Boolean, mo
         dimmed -> Color.White.copy(alpha = 0.35f)
         settings.clockColor == ClockColor.WHITE -> Color.White
         settings.clockColor == ClockColor.BLACK -> Color(0xFF111111)
-        else -> autoColor(photoUri, settings.clockPosition)
+        else -> autoColor(photoUri, photoRotation, settings.clockPosition)
     }
 
     val (dx, dy) = ClockFormat.burnInOffset(nowMillis)
@@ -146,10 +153,10 @@ fun ClockOverlay(settings: FrameSettings, photoUri: String?, dimmed: Boolean, mo
 
 /** Bílé písmo na tmavé fotce, tmavé na světlé: změří jas fotky v rohu s hodinami. */
 @Composable
-private fun autoColor(photoUri: String?, position: ClockPosition): Color {
+private fun autoColor(photoUri: String?, rotation: Int, position: ClockPosition): Color {
     val context = LocalContext.current
-    var dark by remember(photoUri, position) { mutableStateOf(false) }
-    LaunchedEffect(photoUri, position) {
+    var dark by remember(photoUri, rotation, position) { mutableStateOf(false) }
+    LaunchedEffect(photoUri, rotation, position) {
         if (photoUri == null) return@LaunchedEffect
         dark = withContext(Dispatchers.Default) {
             runCatching {
@@ -159,7 +166,7 @@ private fun autoColor(photoUri: String?, position: ClockPosition): Color {
                     .allowHardware(false)
                     .build()
                 val result = SingletonImageLoader.get(context).execute(request) as? SuccessResult ?: return@runCatching false
-                val bitmap = result.image.toBitmap()
+                val bitmap = cz.fotoramecek.ui.common.RotateTransformation.rotate(result.image.toBitmap(), rotation)
                 val w = bitmap.width
                 val h = bitmap.height
                 val xs = when (position) {
@@ -191,6 +198,22 @@ fun OutlinedText(text: String, style: TextStyle, color: Color, modifier: Modifie
         style = if (shadow) style.copy(shadow = Shadow(shadowColor, Offset(0f, 2f), 8f)) else style,
         modifier = modifier,
     )
+}
+
+/** Ikona otočení (Material „rotate_right“, Apache 2.0; v základní sadě chybí). */
+val RotateIcon: ImageVector by lazy {
+    ImageVector.Builder(name = "RotateRight", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+        .addPath(
+            pathData = addPathNodes(
+                "M15.55,5.55L11,1v3.07C7.06,4.56 4,7.92 4,12s3.05,7.44 7,7.93v-2.02c-2.84,-0.48 -5,-2.94 -5,-5.91" +
+                    "s2.16,-5.43 5,-5.91L11,10l4.55,-4.45zM19.93,11c-0.17,-1.39 -0.72,-2.73 -1.62,-3.89l-1.42,1.42" +
+                    "c0.54,0.75 0.88,1.6 1.02,2.47h2.02zM13,17.9v2.02c1.39,-0.17 2.74,-0.71 3.9,-1.61l-1.44,-1.44" +
+                    "c-0.75,0.54 -1.59,0.89 -2.46,1.03zM16.89,15.48l1.42,1.41c0.9,-1.16 1.45,-2.5 1.62,-3.89h-2.02" +
+                    "c-0.14,0.87 -0.48,1.72 -1.02,2.48z",
+            ),
+            fill = SolidColor(Color.Black),
+        )
+        .build()
 }
 
 /** Ikona pauzy (v základní sadě Material ikon chybí). */

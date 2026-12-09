@@ -39,6 +39,8 @@ data class Photo(
     val mime: String,
     val status: PhotoStatus,
     val hidden: Boolean = false,
+    /** Ruční otočení ve stupních po směru hodinových ručiček (0, 90, 180, 270). */
+    val rotation: Int = 0,
 ) {
     val isLibrary: Boolean get() = sourceKey == LIBRARY_KEY
     val displayable: Boolean get() = !hidden && (status == PhotoStatus.OK || status == PhotoStatus.CONVERTED)
@@ -183,7 +185,11 @@ class PhotoRepository(
                 )
             }
         }
-        return out
+        // Ruční otočení se přenáší i na změněné soubory (stejné id).
+        return out.map { p ->
+            val r = oldById[p.id]?.rotation ?: 0
+            if (p.rotation != r) p.copy(rotation = r) else p
+        }
     }
 
     private fun convertForDisplay(
@@ -287,6 +293,17 @@ class PhotoRepository(
         }
     }
 
+    /** Otočí fotky o [delta] stupňů (násobek 90). Originál zůstává beze změny. */
+    suspend fun rotate(ids: Set<String>, delta: Int) = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val updated = _state.value.photos.map {
+                if (it.id in ids) it.copy(rotation = cz.fotoramecek.core.Rotation.add(it.rotation, delta)) else it
+            }
+            _state.update { it.copy(photos = updated) }
+            writeIndex(updated, _state.value.lastScanMillis)
+        }
+    }
+
     fun freeBytes(): Long = runCatching { StatFs(app.filesDir.path).availableBytes }.getOrDefault(0L)
 
     private fun queryName(uri: Uri): String = runCatching {
@@ -316,6 +333,7 @@ class PhotoRepository(
                 lastModified = o.optLong("mod"), dateTaken = o.optLong("date"), mime = o.optString("mime"),
                 status = runCatching { PhotoStatus.valueOf(o.optString("status")) }.getOrDefault(PhotoStatus.OK),
                 hidden = o.optBoolean("hidden"),
+                rotation = cz.fotoramecek.core.Rotation.add(o.optInt("rot"), 0),
             )
         }
         Pair(photos, root.optLong("lastScan"))
@@ -332,7 +350,7 @@ class PhotoRepository(
                     JSONObject().put("id", it.id).put("src", it.sourceKey).put("uri", it.uri).put("name", it.name)
                         .put("folder", it.folderName).put("size", it.size).put("mod", it.lastModified)
                         .put("date", it.dateTaken).put("mime", it.mime).put("status", it.status.name)
-                        .put("hidden", it.hidden),
+                        .put("hidden", it.hidden).put("rot", it.rotation),
                 )
             }
             val tmp = File(indexFile.parentFile, "index.json.tmp")

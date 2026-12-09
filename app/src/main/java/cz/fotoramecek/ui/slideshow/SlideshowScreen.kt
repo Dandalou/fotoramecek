@@ -63,6 +63,8 @@ import androidx.compose.ui.unit.dp
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import coil3.request.transformations
+import cz.fotoramecek.ui.common.RotateTransformation
 import cz.fotoramecek.R
 import cz.fotoramecek.core.SmartFit
 import cz.fotoramecek.data.Caption
@@ -85,6 +87,7 @@ fun SlideshowScreen(
     onTogglePause: () -> Unit,
     onRefresh: () -> Unit,
     onOpenSettings: () -> Unit,
+    onRotate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var controlsNonce by remember { mutableIntStateOf(0) }
@@ -171,6 +174,7 @@ fun SlideshowScreen(
             ClockOverlay(
                 settings = state.settings,
                 photoUri = if (nightDim) null else state.current?.uri,
+                photoRotation = state.current?.rotation ?: 0,
                 dimmed = nightDim,
                 modifier = Modifier.fillMaxSize(),
             )
@@ -196,6 +200,7 @@ fun SlideshowScreen(
                     onPrevious = { onPrevious(); showControls() },
                     onTogglePause = { onTogglePause(); showControls() },
                     onNext = { onNext(); showControls() },
+                    onRotate = { onRotate(); showControls() },
                     onInfo = { infoVisible = !infoVisible; showControls() },
                     onSettings = onOpenSettings,
                 )
@@ -237,12 +242,13 @@ private fun PhotoView(photo: Photo, state: SlideshowState) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val viewW = constraints.maxWidth
         val viewH = constraints.maxHeight
-        var fill by remember(photo.id) { mutableStateOf<Boolean?>(null) }
+        var fill by remember(photo.id, photo.rotation) { mutableStateOf<Boolean?>(null) }
+        val full = remember(photo.uri, photo.rotation) { photoRequest(context, photo) }
 
         if (settings.blurredBackground && fill != true) {
             // Rozmazané pozadí: na Androidu 12+ efekt blur, na starších levně zvětšená zmenšenina.
-            val small = remember(photo.uri) {
-                ImageRequest.Builder(context).data(photo.uri).size(BACKGROUND_SIZE_PX, BACKGROUND_SIZE_PX).build()
+            val small = remember(photo.uri, photo.rotation) {
+                photoRequest(context, photo) { size(BACKGROUND_SIZE_PX, BACKGROUND_SIZE_PX) }
             }
             AsyncImage(
                 model = small,
@@ -256,7 +262,7 @@ private fun PhotoView(photo: Photo, state: SlideshowState) {
         }
 
         AsyncImage(
-            model = photo.uri,
+            model = full,
             contentDescription = photo.name,
             contentScale = if (fill == true) ContentScale.Crop else ContentScale.Fit,
             onSuccess = { success ->
@@ -273,9 +279,9 @@ private fun PhotoView(photo: Photo, state: SlideshowState) {
 private fun PrefetchNext(upcoming: Photo?) {
     val context = LocalContext.current
     val metrics = context.resources.displayMetrics
-    LaunchedEffect(upcoming?.uri) {
-        val uri = upcoming?.uri ?: return@LaunchedEffect
-        val request = ImageRequest.Builder(context).data(uri).size(metrics.widthPixels, metrics.heightPixels).build()
+    LaunchedEffect(upcoming?.uri, upcoming?.rotation) {
+        val photo = upcoming ?: return@LaunchedEffect
+        val request = photoRequest(context, photo) { size(metrics.widthPixels, metrics.heightPixels) }
         SingletonImageLoader.get(context).enqueue(request)
     }
 }
@@ -286,6 +292,7 @@ private fun ControlBar(
     onPrevious: () -> Unit,
     onTogglePause: () -> Unit,
     onNext: () -> Unit,
+    onRotate: () -> Unit,
     onInfo: () -> Unit,
     onSettings: () -> Unit,
 ) {
@@ -308,6 +315,9 @@ private fun ControlBar(
             }
             IconButton(onClick = onNext) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.action_next))
+            }
+            IconButton(onClick = onRotate) {
+                Icon(RotateIcon, stringResource(R.string.action_rotate))
             }
             IconButton(onClick = onInfo) {
                 Icon(Icons.Filled.Info, stringResource(R.string.action_info))
@@ -379,6 +389,17 @@ private fun EmptyState(onOpenSettings: () -> Unit, onRefresh: () -> Unit) {
         }
     }
 }
+
+/** Požadavek na načtení fotky včetně ručního otočení (stejný klíč mezipaměti pro předčtení i zobrazení). */
+internal fun photoRequest(
+    context: android.content.Context,
+    photo: Photo,
+    configure: ImageRequest.Builder.() -> Unit = {},
+): ImageRequest = ImageRequest.Builder(context)
+    .data(photo.uri)
+    .apply { if (photo.rotation != 0) transformations(RotateTransformation(photo.rotation)) }
+    .apply(configure)
+    .build()
 
 private const val CONTROLS_TIMEOUT_MILLIS = 5_000L
 private const val LONG_PRESS_MILLIS = 2_000L

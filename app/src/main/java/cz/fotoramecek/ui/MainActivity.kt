@@ -86,6 +86,7 @@ class MainActivity : ComponentActivity() {
                         onPrevious = slideshow::previous,
                         onTogglePause = slideshow::togglePause,
                         onRefresh = slideshow::refresh,
+                        onRotate = slideshow::rotateCurrent,
                         onOpenSettings = ::openSettings,
                     )
                     Screen.SETTINGS -> {
