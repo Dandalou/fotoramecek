@@ -1,9 +1,8 @@
 package cz.fotoramecek.system
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.AlarmManager
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.ComponentName
@@ -13,7 +12,9 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -76,6 +77,7 @@ object Notifications {
     private const val CHANNEL = "start"
     private const val ID_START = 1
 
+    @SuppressLint("MissingPermission") // oprávnění se ověřuje na začátku funkce
     fun showTapToStart(context: Context) {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -83,9 +85,11 @@ object Notifications {
             context.frameApp.log.log("Rámeček nešel spustit a upozornění není povolené")
             return
         }
-        val manager = context.getSystemService(NotificationManager::class.java)
+        val manager = NotificationManagerCompat.from(context)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, context.getString(R.string.notification_channel_start), NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_HIGH)
+                .setName(context.getString(R.string.notification_channel_start))
+                .build(),
         )
         val pending = PendingIntent.getActivity(
             context, 0, FrameLauncher.launchIntent(context),

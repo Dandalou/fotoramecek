@@ -164,7 +164,9 @@ class ImageConverter(
 
     companion object {
         const val JPEG_QUALITY = 90
-        private val EXIF_DATE = ThreadLocal.withInitial { SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US) }
+        private val EXIF_DATE = object : ThreadLocal<SimpleDateFormat>() {
+            override fun initialValue() = SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US)
+        }
     }
 }
 

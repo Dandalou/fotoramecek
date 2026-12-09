@@ -1,17 +1,17 @@
 # Fotorámeček
 
-Aplikace pro Android 8.0+ (API 26), která ze starého tabletu udělá digitální fotorámeček.
+Aplikace pro Android 7.0+ (API 24), která ze starého tabletu udělá digitální fotorámeček.
 Podrobné zadání je v dokumentu „Fotorámeček pro Android – zadání aplikace“.
 
-ID balíčku: `cz.fotoramecek` · verze 1.0.0 · minSdk 26 · targetSdk 36
+ID balíčku: `cz.fotoramecek` · verze 1.0.0 · minSdk 24 · targetSdk 36
 
 ## Co umí verze 1.0
 
 - **Zdroje fotek:** složka v úložišti (výběr přes systém, bez oprávnění ke všem souborům), knihovna
   v aplikaci (Photo Picker, „Sdílet do Fotorámečku“), více složek, podsložky, automatická kontrola
   každých 15 min a ruční Obnovit.
-- **HEIC a AVIF** se převádějí do JPEG: na Androidu 9+ systémovým dekodérem, na Androidu 8
-  knihovnou avif-coder. Ostatní nerozpoznané formáty se přeskočí a počítají v diagnostice.
+- **HEIC a AVIF** se převádějí do JPEG: na Androidu 9+ systémovým dekodérem, na Androidu 7 a 8
+  knihovnou avif-coder (Android 7 a 8). Ostatní nerozpoznané formáty se přeskočí a počítají v diagnostice.
 - **Prezentace:** interval 5 s – 1 h, náhodně bez opakování / podle data / podle názvu, prolnutí,
   posun nebo bez přechodu, chytré přizpůsobení s rozmazaným pozadím, popisky, předčítání další fotky.
 - **Ovládání:** klepnutí = lišta (předchozí, pauza, další, info, nastavení), tažení = další/předchozí,

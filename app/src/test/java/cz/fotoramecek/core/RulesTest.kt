@@ -162,6 +162,16 @@ class PinHasherTest {
         assertFalse(PinHasher.isValidPin("12a4"))
         assertFalse(PinHasher.verify("1234", "nesmysl"))
         assertFalse(PinHasher.verify("1234", "v1:x:y:z"))
+        assertFalse(PinHasher.verify("1234", "v2:PBKDF2WithHmacSHA256:10:zz:00"))
+        assertFalse(PinHasher.verify("1234", "v2:MD5:10:00:00"))
+    }
+
+    @Test
+    fun sha1FallbackForAndroid7Works() {
+        val stored = PinHasher.hash("4321", iterations = 1000, algorithm = "PBKDF2WithHmacSHA1")
+        assertTrue(stored.startsWith("v2:PBKDF2WithHmacSHA1:"))
+        assertTrue(PinHasher.verify("4321", stored))
+        assertFalse(PinHasher.verify("4322", stored))
     }
 
     @Test

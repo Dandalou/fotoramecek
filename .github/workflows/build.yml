@@ -63,7 +63,7 @@ jobs:
           path: dist/
           if-no-files-found: error
 
-  # Instrumentované testy a snímky obrazovek na Androidu 8.0 (minimum) a 14.
+  # Instrumentované testy a snímky obrazovek na Androidu 7.0 (minimum) a 14.
   emulator:
     needs: build
     runs-on: ubuntu-latest
@@ -71,7 +71,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [26, 34]
+        api: [24, 34]
     steps:
       - uses: actions/checkout@v4
 
@@ -141,4 +141,4 @@ jobs:
           (cd release && sha256sum *.apk > SHA256SUMS.txt)
           gh release create "$TAG" release/* --target "$GITHUB_SHA" --latest \
             --title "Fotorámeček ${VERSION} (build ${{ github.run_number }})" \
-            --notes "Automatické sestavení z commitu ${GITHUB_SHA::7}. Testy na emulátorech (Android 8.0 a 14): ${EMULATOR_RESULT}. Fotoramecek-${VERSION}.apk je verze k instalaci na tablet."
+            --notes "Automatické sestavení z commitu ${GITHUB_SHA::7}. Testy na emulátorech (Android 7.0 a 14): ${EMULATOR_RESULT}. Fotoramecek-${VERSION}.apk je verze k instalaci na tablet."

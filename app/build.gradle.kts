@@ -20,7 +20,7 @@ android {
     defaultConfig {
         // ID balíčku se po registraci u Googlu nesmí měnit (viz zadání, kap. Sestavení).
         applicationId = "cz.fotoramecek"
-        minSdk = 26
+        minSdk = 24
         targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
@@ -56,6 +56,8 @@ android {
     }
 
     compileOptions {
+        // java.time apod. i na Androidu 7 (API 24–25).
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -70,7 +72,9 @@ android {
         jniLibs.useLegacyPackaging = true
     }
     lint {
-        abortOnError = false
+        abortOnError = true
+        // Volání API novějšího než minSdk musí build zastavit.
+        error += "NewApi"
         warningsAsErrors = false
     }
 }
@@ -82,6 +86,7 @@ kotlin {
 }
 
 dependencies {
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
