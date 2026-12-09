@@ -5,6 +5,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -53,3 +56,19 @@ jobs:
             app/build/outputs/apk/release/*.apk
             app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      # Na větvi main se APK zveřejní jako vydání (záložka Releases), odkud jde stáhnout přímo do tabletu.
+      - name: Zveřejnit vydání
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          TAG="v${VERSION}-build.${{ github.run_number }}"
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/Fotoramecek-${VERSION}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/Fotoramecek-${VERSION}-debug.apk"
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          gh release create "$TAG" dist/* --target "$GITHUB_SHA" --prerelease \
+            --title "Fotorámeček ${VERSION} (build ${{ github.run_number }})" \
+            --notes "Automatické sestavení z commitu ${GITHUB_SHA::7}. Fotoramecek-${VERSION}.apk je verze k instalaci na tablet."
