@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="accent">#FF4F7CAC</color>
+    <color name="icon_background">#FF2E3B4E</color>
+    <color name="icon_frame">#FFF4EDE1</color>
+    <color name="icon_photo">#FF8FB3D9</color>
+    <color name="icon_hill">#FF5C8A5A</color>
+    <color name="icon_sun">#FFF2C14E</color>
+</resources>

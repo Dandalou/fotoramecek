@@ -1,0 +1,13 @@
+.gradle/
+build/
+/local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+.kotlin/
+
+# Podpisový klíč a hesla nikdy do repozitáře.
+keystore.properties
+*.jks
+*.keystore
