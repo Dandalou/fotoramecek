@@ -139,6 +139,6 @@ jobs:
           cp artifacts/apk/*.apk release/
           (cd artifacts && zip -qr ../release/test-reports.zip . -x "apk/*.apk")
           (cd release && sha256sum *.apk > SHA256SUMS.txt)
-          gh release create "$TAG" release/* --target "$GITHUB_SHA" --prerelease \
+          gh release create "$TAG" release/* --target "$GITHUB_SHA" --latest \
             --title "Fotorámeček ${VERSION} (build ${{ github.run_number }})" \
             --notes "Automatické sestavení z commitu ${GITHUB_SHA::7}. Testy na emulátorech (Android 8.0 a 14): ${EMULATOR_RESULT}. Fotoramecek-${VERSION}.apk je verze k instalaci na tablet."
