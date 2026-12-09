@@ -24,6 +24,7 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -65,6 +66,8 @@ android {
     // Jedna univerzální APK: aplikace nemá nativní kód.
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        // Nativní knihovny dekodéru HEIC komprimovat: APK je zhruba poloviční (rozbalí se při instalaci).
+        jniLibs.useLegacyPackaging = true
     }
     lint {
         abortOnError = false
@@ -100,4 +103,8 @@ dependencies {
     implementation(libs.avif.coder)
 
     testImplementation(libs.junit)
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.core)
 }

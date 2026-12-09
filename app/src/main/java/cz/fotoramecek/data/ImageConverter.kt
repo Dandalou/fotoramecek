@@ -171,10 +171,30 @@ object HeifAdapter {
         "io.github.awxkee.avif.coder.HeifCoder",
     )
 
+    @Volatile
+    private var appContext: android.content.Context? = null
+
+    /** Volá se při startu aplikace; některé verze knihovny chtějí v konstruktoru Context. */
+    fun init(context: android.content.Context) {
+        appContext = context.applicationContext
+    }
+
     private val coder: Any? by lazy {
         candidates.firstNotNullOfOrNull { name ->
-            runCatching { Class.forName(name).getDeclaredConstructor().newInstance() }.getOrNull()
+            val cls = runCatching { Class.forName(name) }.getOrNull() ?: return@firstNotNullOfOrNull null
+            runCatching { cls.getDeclaredConstructor().newInstance() }.getOrNull()
+                ?: appContext?.let { ctx ->
+                    runCatching { cls.getDeclaredConstructor(android.content.Context::class.java).newInstance(ctx) }.getOrNull()
+                }
         }
+    }
+
+    /** Výchozí hodnota volitelného parametru: DEFAULT, jinak režim bez ořezu, jinak první. */
+    private fun enumDefault(type: Class<*>): Any? {
+        val constants = type.enumConstants ?: return null
+        val preferred = listOf("DEFAULT", "RGBA_8888", "FIT", "RESIZE", "HIGH")
+        return preferred.firstNotNullOfOrNull { want -> constants.firstOrNull { (it as Enum<*>).name == want } }
+            ?: constants.firstOrNull()
     }
 
     val isAvailable: Boolean get() = coder != null
@@ -189,7 +209,7 @@ object HeifAdapter {
         }
     }.getOrNull()
 
-    fun decode(bytes: ByteArray, width: Int, height: Int): Bitmap? = runCatching {
+    fun decode(bytes: ByteArray, width: Int, height: Int): Bitmap? {
         val c = coder ?: return null
         val methods = c.javaClass.methods
         val sampled = methods.firstOrNull {
@@ -199,16 +219,26 @@ object HeifAdapter {
                 it.parameterTypes[2] == Int::class.javaPrimitiveType
         }
         if (sampled != null) {
-            val args = arrayOfNulls<Any>(sampled.parameterTypes.size)
-            args[0] = bytes; args[1] = width; args[2] = height
-            // Volitelné parametry (barevný formát, režim škálování) – první hodnota výčtu.
-            for (i in 3 until args.size) {
-                args[i] = sampled.parameterTypes[i].enumConstants?.firstOrNull()
-            }
-            sampled.invoke(c, *args) as? Bitmap
-        } else {
-            val plain = methods.first { it.name == "decode" && it.parameterTypes.size == 1 && it.parameterTypes[0] == ByteArray::class.java }
-            plain.invoke(c, bytes) as? Bitmap
+            val result = runCatching {
+                val args = arrayOfNulls<Any>(sampled.parameterTypes.size)
+                args[0] = bytes; args[1] = width; args[2] = height
+                for (i in 3 until args.size) args[i] = enumDefault(sampled.parameterTypes[i])
+                sampled.invoke(c, *args) as? Bitmap
+            }.getOrNull()
+            if (result != null) return result
         }
-    }.getOrNull()
+        // Záloha: dekódovat v plné velikosti a zmenšit.
+        val full = runCatching {
+            val plain = methods.firstOrNull { it.name == "decode" && it.parameterTypes.isNotEmpty() && it.parameterTypes[0] == ByteArray::class.java }
+                ?: return null
+            val args = arrayOfNulls<Any>(plain.parameterTypes.size)
+            args[0] = bytes
+            for (i in 1 until args.size) args[i] = enumDefault(plain.parameterTypes[i])
+            plain.invoke(c, *args) as? Bitmap
+        }.getOrNull() ?: return null
+        if (full.width <= width && full.height <= height) return full
+        val scaled = Bitmap.createScaledBitmap(full, width, height, true)
+        if (scaled !== full) full.recycle()
+        return scaled
+    }
 }

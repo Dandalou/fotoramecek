@@ -31,6 +31,7 @@ class FrameApp : Application() {
         super.onCreate()
         log = DiagnosticsLog(this)
         installCrashLogger()
+        cz.fotoramecek.data.HeifAdapter.init(this)
         settings = SettingsRepository(this)
         photos = PhotoRepository(this, settings, log)
         playback = PlaybackStore(this)

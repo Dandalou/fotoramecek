@@ -22,6 +22,9 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import cz.fotoramecek.BuildConfig
+import kotlinx.coroutines.launch
 import cz.fotoramecek.data.FrameSettings
 import cz.fotoramecek.data.NightMode
 import cz.fotoramecek.data.OrientationPref
@@ -123,6 +126,10 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIntent(intent: Intent?) {
         if (intent?.getBooleanExtra(EXTRA_OPEN_SETTINGS, false) == true) openSettingsRequest = true
+        // Jen v ladicí verzi: automatický test na emulátoru přeskočí průvodce.
+        if (BuildConfig.DEBUG && intent?.getBooleanExtra(EXTRA_DEBUG_SKIP_ONBOARDING, false) == true) {
+            lifecycleScope.launch { frameApp.settings.update { it.copy(onboardingDone = true) } }
+        }
     }
 
     /** Rámeček se zobrazí i přes zamykací obrazovku a umí rozsvítit displej (ranní probuzení). */
@@ -138,6 +145,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_OPEN_SETTINGS = "open_settings"
+        const val EXTRA_DEBUG_SKIP_ONBOARDING = "debug_skip_onboarding"
     }
 }
 

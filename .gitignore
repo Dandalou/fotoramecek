@@ -11,3 +11,9 @@ captures/
 keystore.properties
 *.jks
 *.keystore
+
+# Generuje CI (scripts/make-test-assets.sh).
+app/src/androidTest/assets/
+screens/
+emulator-out/
+dist/
