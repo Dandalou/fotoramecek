@@ -17,15 +17,15 @@ shot() { sleep "$2"; adb exec-out screencap -p > "$OUT/$1.png"; }
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null || true
 
-adb shell am start -W -n $ACT
-shot 01-pruvodce 6
 
 # Fotky do knihovny aplikace (ladicí verze dovoluje run-as).
 adb push screens/landscape.jpg /data/local/tmp/landscape.jpg
 adb push screens/portrait.jpg /data/local/tmp/portrait.jpg
 adb shell chmod 644 /data/local/tmp/landscape.jpg /data/local/tmp/portrait.jpg
-adb shell "run-as $PKG sh -c 'mkdir -p files/library && cp /data/local/tmp/landscape.jpg files/library/IMG_1.jpg && cp /data/local/tmp/portrait.jpg files/library/IMG_2.jpg && ls -la files/library'"
+adb shell "run-as $PKG sh -c 'mkdir -p files/library && cp /data/local/tmp/landscape.jpg files/library/IMG_1.jpg && cp /data/local/tmp/portrait.jpg files/library/IMG_2.jpg && touch -t 202401010000 files/library/*.jpg && ls -la files/library'"
 
+adb shell am start -W -n $ACT
+shot 01-pruvodce 8
 adb shell am force-stop $PKG
 adb shell am start -W -n $ACT --ez debug_skip_onboarding true
 shot 02-prezentace 12

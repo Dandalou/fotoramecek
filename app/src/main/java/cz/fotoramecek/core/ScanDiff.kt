@@ -31,6 +31,7 @@ object ScanDiff {
         previous: Map<String, Pair<Long, Long>>,
         scanned: List<ScannedFile>,
         nowMillis: Long,
+        freshMillis: Long = FRESH_FILE_MILLIS,
     ): ScanResult {
         val changed = ArrayList<ScannedFile>()
         val unchanged = ArrayList<String>()
@@ -41,7 +42,7 @@ object ScanDiff {
             val old = previous[file.id]
             if (old != null && old.first == file.size && old.second == file.lastModified) {
                 unchanged += file.id
-            } else if (nowMillis - file.lastModified in 0 until FRESH_FILE_MILLIS || file.size == 0L) {
+            } else if (nowMillis - file.lastModified in 0 until freshMillis || file.size == 0L) {
                 postponed += file
             } else {
                 changed += file

@@ -194,6 +194,13 @@ class ScanDiffTest {
         assertEquals(listOf("copying", "empty"), r.postponed.map { it.id })
         assertEquals(setOf("gone"), r.removed)
     }
+
+    @Test
+    fun ownFilesAreNeverPostponedForFreshness() {
+        val now = 1_000_000L
+        val r = ScanDiff.diff(emptyMap(), listOf(ScannedFile("new", "n.jpg", 10, now - 100, "image/jpeg")), now, freshMillis = 0)
+        assertEquals(listOf("new"), r.changed.map { it.id })
+    }
 }
 
 class ClockFormatTest {

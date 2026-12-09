@@ -132,7 +132,8 @@ class PhotoRepository(
                         Uri.fromFile(f).toString(),
                     )
                 }
-                result += merge(Photo.LIBRARY_KEY, "", byKey[Photo.LIBRARY_KEY].orEmpty(), libraryFiles)
+                // Soubory knihovny zapisuje aplikace sama atomicky, nemusí čekat na dokopírování.
+                result += merge(Photo.LIBRARY_KEY, "", byKey[Photo.LIBRARY_KEY].orEmpty(), libraryFiles, freshMillis = 0)
 
                 // Převedené soubory, které už nepatří žádné fotce.
                 val keep = result.filter { it.status == PhotoStatus.CONVERTED }.map { File(Uri.parse(it.uri).path ?: "").name }.toSet()
@@ -150,10 +151,13 @@ class PhotoRepository(
 
     private data class TreeFile(val file: ScannedFile, val uri: String)
 
-    private fun merge(sourceKey: String, folderName: String, old: List<Photo>, scanned: List<TreeFile>): List<Photo> {
+    private fun merge(
+        sourceKey: String, folderName: String, old: List<Photo>, scanned: List<TreeFile>,
+        freshMillis: Long = ScanDiff.FRESH_FILE_MILLIS,
+    ): List<Photo> {
         val oldById = old.associateBy { it.id }
         val previous = old.associate { it.id to Pair(it.size, it.lastModified) }
-        val diff = ScanDiff.diff(previous, scanned.map { it.file }, System.currentTimeMillis())
+        val diff = ScanDiff.diff(previous, scanned.map { it.file }, System.currentTimeMillis(), freshMillis)
         val uriById = scanned.associate { it.file.id to it.uri }
         val out = ArrayList<Photo>(scanned.size)
 
@@ -164,7 +168,8 @@ class PhotoRepository(
             val sourceUri = Uri.parse(uriById.getValue(file.id))
             val hidden = oldById[file.id]?.hidden ?: false
             out += when {
-                converter.platformDecodes(mime) -> Photo(
+                // HEIC a AVIF se vždy převedou do JPEG (spolehlivé zobrazení na všech zařízeních).
+                converter.platformDecodes(mime) && !converter.isHeifOrAvif(mime) -> Photo(
                     id = file.id, sourceKey = sourceKey, uri = sourceUri.toString(), name = file.name,
                     folderName = folderName, size = file.size, lastModified = file.lastModified,
                     dateTaken = converter.readExifDate(sourceUri) ?: file.lastModified,

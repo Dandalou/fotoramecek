@@ -46,9 +46,7 @@ class ImageConverter(
         val dateTaken = readExifDate(source)
         val decoded: Bitmap? = try {
             when {
-                isHeifOrAvif(mime) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && platformDecodes(mime) ->
-                    decodeWithImageDecoder(source, maxLongSide)
-                isHeifOrAvif(mime) -> decodeWithHeifAdapter(source, maxLongSide)
+                isHeifOrAvif(mime) -> decodeHeif(source, mime, maxLongSide)
                 platformDecodes(mime) -> decodeWithBitmapFactory(source, maxLongSide)
                 else -> return Result.Unsupported
             }
@@ -130,6 +128,17 @@ class ImageConverter(
             decoder.setTargetSize(size.width, size.height)
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
+    }
+
+    /** Systémový dekodér (Android 9+/12+), a když selže nebo chybí, knihovna avif-coder. */
+    private fun decodeHeif(uri: Uri, mime: String, maxLongSide: Int): Bitmap? {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && platformDecodes(mime)) {
+            val platform = runCatching { decodeWithImageDecoder(uri, maxLongSide) }
+                .onFailure { log.log("Systémový dekodér $mime selhal, zkouším avif-coder", it) }
+                .getOrNull()
+            if (platform != null) return platform
+        }
+        return decodeWithHeifAdapter(uri, maxLongSide)
     }
 
     private fun decodeWithHeifAdapter(uri: Uri, maxLongSide: Int): Bitmap? {

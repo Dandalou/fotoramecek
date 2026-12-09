@@ -39,6 +39,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -113,6 +114,8 @@ fun SlideshowScreen(
 
     val nightDim = state.night && state.settings.nightMode != NightMode.OFF
 
+    // Ovládání leží na černé/fotce: vždy tmavé barvy, nezávisle na motivu systému.
+    MaterialTheme(colorScheme = darkColorScheme()) {
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -198,6 +201,7 @@ fun SlideshowScreen(
                 )
             }
         }
+    }
     }
 }
 
